@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Ledger — Daily Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #12141a;
+    --surface: #1b1e27;
+    --surface-2: #232733;
+    --border: #2e3341;
+    --border-soft: #262a35;
+    --ink: #e8e6df;
+    --ink-muted: #8b8f9c;
+    --ink-faint: #565b6b;
+    --gold: #c9a15a;
+    --gold-soft: rgba(201,161,90,0.12);
+    --danger: #d9636a;
+    --danger-soft: rgba(217,99,106,0.12);
+
+    --cat-food: #c98a5a;
+    --cat-transport: #5aa9c9;
+    --cat-shopping: #b08ad1;
+    --cat-bills: #d1a44a;
+    --cat-entertainment: #6fbf8f;
+    --cat-health: #d1708a;
+    --cat-other: #8b8f9c;
+
+    --font-display: "Fraunces", serif;
+    --font-body: "Inter", sans-serif;
+    --font-mono: "IBM Plex Mono", monospace;
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ height: 100%; }
+  body{
+    margin: 0;
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 900px 500px at 50% -10%, rgba(201,161,90,0.06), transparent 60%);
+    color: var(--ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100%;
+    padding: 32px 16px 80px;
+  }
+
+  .wrap{
+    max-width: 700px;
+    margin: 0 auto;
+  }
+
+  /* ---------- Header ---------- */
+  .masthead{
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .masthead .title{
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--ink);
+  }
+  .masthead .title span{ color: var(--gold); }
+  .masthead .subtitle{
+    font-size: 11px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-family: var(--font-mono);
+  }
+
+  /* ---------- Date navigator ---------- */
+  .date-nav{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .nav-btn{
+    flex: 0 0 auto;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-muted);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color .15s ease, color .15s ease, background .15s ease;
+  }
+  .nav-btn:hover{ border-color: var(--gold); color: var(--gold); }
+  .nav-btn:active{ transform: translateY(1px); }
+
+  .date-display{
+    flex: 1 1 auto;
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    cursor: pointer;
+  }
+  .date-display .weekday{
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .date-display .full-date{
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .date-display .today-badge{
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--bg);
+    background: var(--gold);
+    padding: 3px 7px;
+    border-radius: 5px;
+  }
+  #date-picker{
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    border: none;
+  }
+
+  .today-btn{
+    flex: 0 0 auto;
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color .15s ease, color .15s ease;
+    white-space: nowrap;
+  }
+  .today-btn:hover{ border-color: var(--gold); color: var(--gold); }
+
+  /* ---------- Section shell ---------- */
+  .section{
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .section-head{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .section-label{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::before{
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+    display: inline-block;
+  }
+  .save-indicator{
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--ink-faint);
+    opacity: 0;
+    transition: opacity .3s ease;
+  }
+  .save-indicator.show{ opacity: 1; }
+
+  /* ---------- Journal (ruled paper) ---------- */
+  .journal-textarea{
+    width: 100%;
+    min-height: 220px;
+    resize: vertical;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent,
+      transparent 30px,
+      var(--border-soft) 31px
+    );
+    background-attachment: local;
+    border: none;
+    outline: none;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 31px;
+    padding: 0 2px;
+    caret-color: var(--gold);
+  }
+  .journal-textarea::placeholder{ color: var(--ink-faint); }
+
+  /* ---------- Expense form ---------- */
+  .expense-form{
+    display: grid;
+    grid-template-columns: 110px 1fr 140px 42px;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .field{
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 14px;
+    padding: 10px 10px;
+    outline: none;
+    transition: border-color .15s ease;
+    width: 100%;
+  }
+  .field:focus{ border-color: var(--gold); }
+  .field.amount{ font-family: var(--font-mono); }
+  select.field{
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--ink-muted) 50%), linear-gradient(135deg, var(--ink-muted) 50%, transparent 50%);
+    background-position: calc(100% - 16px) center, calc(100% - 11px) center;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    padding-right: 28px;
+  }
+  .add-btn{
+    background: var(--gold);
+    border: none;
+    border-radius: 8px;
+    color: #1b1206;
+    font-size: 20px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: filter .15s ease, transform .15s ease;
+  }
+  .add-btn:hover{ filter: brightness(1.08); }
+  .add-btn:active{ transform: translateY(1px); }
+
+  /* ---------- Expense list ---------- */
+  .expense-list{
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--border-soft);
+  }
+  .expense-row{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 2px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .cat-dot{
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .expense-desc{
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .expense-desc .desc-text{
+    font-size: 14px;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .expense-desc .cat-text{
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .expense-amount{
+    flex: 0 0 auto;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+    min-width: 70px;
+    text-align: right;
+  }
+  .delete-btn{
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-faint);
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all .15s ease;
+  }
+  .delete-btn:hover{
+    color: var(--danger);
+    border-color: var(--danger);
+    background: var(--danger-soft);
+  }
+
+  .empty-state{
+    padding: 24px 2px;
+    text-align: center;
+    color: var(--ink-faint);
+    font-size: 13px;
+    font-style: italic;
+  }
+
+  /* ---------- Total tally ---------- */
+  .tally{
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--border);
+  }
+  .tally .tally-label{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .tally .tally-amount{
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--gold);
+    letter-spacing: -0.01em;
+  }
+
+  /* ---------- Footer actions ---------- */
+  .footer-actions{
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  .ghost-btn{
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .15s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ghost-btn:hover{ border-color: var(--gold); color: var(--gold); }
+  .ghost-btn.danger:hover{ border-color: var(--danger); color: var(--danger); }
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    font-size: 13px;
+    padding: 12px 18px;
+    border-radius: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease, transform .25s ease;
+    z-index: 50;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  }
+  .toast.show{
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ---------- Modal (confirm) ---------- */
+  .modal-overlay{
+    position: fixed;
+    inset: 0;
+    background: rgba(8,9,12,0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 60;
+    padding: 20px;
+  }
+  .modal-overlay.show{ display: flex; }
+  .modal{
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    max-width: 360px;
+    width: 100%;
+  }
+  .modal p{
+    font-size: 14px;
+    color: var(--ink);
+    line-height: 1.5;
+    margin: 0 0 18px;
+  }
+  .modal .modal-actions{
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+  .modal button{
+    font-family: var(--font-body);
+    font-size: 13px;
+    padding: 9px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--ink-muted);
+  }
+  .modal button.confirm{
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #2a0f11;
+    font-weight: 600;
+  }
+
+  @media (max-width: 480px){
+    .expense-form{
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas:
+        "amount category"
+        "desc desc"
+        "add add";
+    }
+    .expense-form .field.amount{ grid-area: amount; }
+    .expense-form select.field{ grid-area: category; }
+    .expense-form .field.desc{ grid-area: desc; }
+    .add-btn{ grid-area: add; height: 40px; }
+    .masthead .title{ font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div>
+      <div class="title">Ledger<span>.</span></div>
+      <div class="subtitle">daily log &amp; expenses</div>
+    </div>
+  </div>
+
+  <div class="date-nav">
+    <button class="nav-btn" id="prev-day" title="Previous day" aria-label="Previous day">‹</button>
+    <div class="date-display" id="date-display">
+      <span class="weekday" id="weekday-label">—</span>
+      <span class="full-date" id="full-date-label">—</span>
+      <span class="today-badge" id="today-badge" style="display:none;">today</span>
+      <input type="date" id="date-picker" aria-label="Choose date">
+    </div>
+    <button class="nav-btn" id="next-day" title="Next day" aria-label="Next day">›</button>
+    <button class="today-btn" id="go-today">Today</button>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <span class="section-label">What I did today</span>
+      <span class="save-indicator" id="journal-saved">saved</span>
+    </div>
+    <textarea class="journal-textarea" id="journal" placeholder="Write freely about your day…" spellcheck="true"></textarea>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <span class="section-label">Expenses</span>
+    </div>
+
+    <div class="expense-form">
+      <input type="number" inputmode="decimal" step="0.01" min="0" class="field amount" id="exp-amount" placeholder="0.00">
+      <input type="text" class="field desc" id="exp-desc" placeholder="Description">
+      <select class="field" id="exp-category">
+        <option value="Food">Food</option>
+        <option value="Transport">Transport</option>
+        <option value="Shopping">Shopping</option>
+        <option value="Bills">Bills</option>
+        <option value="Entertainment">Entertainment</option>
+        <option value="Health">Health</option>
+        <option value="Other">Other</option>
+      </select>
+      <button class="add-btn" id="add-expense" title="Add expense" aria-label="Add expense">+</button>
+    </div>
+
+    <div class="expense-list" id="expense-list">
+      <!-- rows injected here -->
+    </div>
+
+    <div class="tally">
+      <span class="tally-label">Total spent</span>
+      <span class="tally-amount" id="day-total">$0.00</span>
+    </div>
+  </div>
+
+  <div class="footer-actions">
+    <button class="ghost-btn" id="export-btn">⭳ Export all data</button>
+    <button class="ghost-btn danger" id="clear-day-btn">✕ Clear this day</button>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <p id="modal-text">Are you sure?</p>
+    <div class="modal-actions">
+      <button id="modal-cancel">Cancel</button>
+      <button class="confirm" id="modal-confirm">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const STORAGE_KEY = "ledgerApp:data";
+  const CATEGORY_COLORS = {
+    Food: "var(--cat-food)",
+    Transport: "var(--cat-transport)",
+    Shopping: "var(--cat-shopping)",
+    Bills: "var(--cat-bills)",
+    Entertainment: "var(--cat-entertainment)",
+    Health: "var(--cat-health)",
+    Other: "var(--cat-other)"
+  };
+
+  // ---------- State ----------
+  let db = loadDB();
+  let currentDate = todayStr();
+
+  // ---------- DOM refs ----------
+  const $ = (id) => document.getElementById(id);
+  const journalEl = $("journal");
+  const journalSavedEl = $("journal-saved");
+  const weekdayLabel = $("weekday-label");
+  const fullDateLabel = $("full-date-label");
+  const todayBadge = $("today-badge");
+  const datePicker = $("date-picker");
+  const expenseListEl = $("expense-list");
+  const dayTotalEl = $("day-total");
+  const toastEl = $("toast");
+  const modalOverlay = $("modal-overlay");
+  const modalText = $("modal-text");
+
+  // ---------- Storage helpers ----------
+  function loadDB(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    }catch(e){
+      console.error("Failed to parse stored data, starting fresh.", e);
+      return {};
+    }
+  }
+
+  function saveDB(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  }
+
+  function getDay(dateStr){
+    if(!db[dateStr]){
+      db[dateStr] = { journal: "", expenses: [] };
+    }
+    return db[dateStr];
+  }
+
+  // ---------- Date helpers ----------
+  function todayStr(){
+    return formatISO(new Date());
+  }
+  function formatISO(d){
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,"0");
+    const day = String(d.getDate()).padStart(2,"0");
+    return `${y}-${m}-${day}`;
+  }
+  function parseISO(str){
+    const [y,m,d] = str.split("-").map(Number);
+    return new Date(y, m-1, d);
+  }
+  function shiftDate(dateStr, deltaDays){
+    const d = parseISO(dateStr);
+    d.setDate(d.getDate() + deltaDays);
+    return formatISO(d);
+  }
+  function prettyDate(dateStr){
+    const d = parseISO(dateStr);
+    const weekday = d.toLocaleDateString(undefined, { weekday: "long" });
+    const full = d.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+    return { weekday, full };
+  }
+
+  // ---------- Rendering ----------
+  function renderDateHeader(){
+    const { weekday, full } = prettyDate(currentDate);
+    weekdayLabel.textContent = weekday;
+    fullDateLabel.textContent = full;
+    todayBadge.style.display = (currentDate === todayStr()) ? "inline-block" : "none";
+    datePicker.value = currentDate;
+  }
+
+  function renderJournal(){
+    const day = getDay(currentDate);
+    journalEl.value = day.journal || "";
+  }
+
+  function renderExpenses(){
+    const day = getDay(currentDate);
+    const expenses = day.expenses || [];
+
+    if(expenses.length === 0){
+      expenseListEl.innerHTML = `<div class="empty-state">No expenses logged for this day yet.</div>`;
+    } else {
+      expenseListEl.innerHTML = expenses.map(exp => `
+        <div class="expense-row" data-id="${exp.id}">
+          <span class="cat-dot" style="background:${CATEGORY_COLORS[exp.category] || CATEGORY_COLORS.Other}"></span>
+          <div class="expense-desc">
+            <div class="desc-text">${escapeHTML(exp.desc || "(no description)")}</div>
+            <div class="cat-text">${escapeHTML(exp.category)}</div>
+          </div>
+          <div class="expense-amount">${formatMoney(exp.amount)}</div>
+          <button class="delete-btn" data-id="${exp.id}" title="Delete expense" aria-label="Delete expense">✕</button>
+        </div>
+      `).join("");
+    }
+
+    const total = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+    dayTotalEl.textContent = formatMoney(total);
+  }
+
+  function renderAll(){
+    renderDateHeader();
+    renderJournal();
+    renderExpenses();
+  }
+
+  // ---------- Utilities ----------
+  function formatMoney(n){
+    const num = Number(n) || 0;
+    return "$" + num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function escapeHTML(str){
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+  function uid(){
+    return Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+  }
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2200);
+  }
+
+  let confirmCallback = null;
+  function showConfirm(message, onConfirm){
+    modalText.textContent = message;
+    confirmCallback = onConfirm;
+    modalOverlay.classList.add("show");
+  }
+  function hideConfirm(){
+    modalOverlay.classList.remove("show");
+    confirmCallback = null;
+  }
+
+  // ---------- Event: date navigation ----------
+  $("prev-day").addEventListener("click", () => {
+    currentDate = shiftDate(currentDate, -1);
+    renderAll();
+  });
+  $("next-day").addEventListener("click", () => {
+    currentDate = shiftDate(currentDate, 1);
+    renderAll();
+  });
+  $("go-today").addEventListener("click", () => {
+    currentDate = todayStr();
+    renderAll();
+  });
+  datePicker.addEventListener("change", (e) => {
+    if(e.target.value){
+      currentDate = e.target.value;
+      renderAll();
+    }
+  });
+
+  // ---------- Event: journal autosave ----------
+  let journalTimer = null;
+  journalEl.addEventListener("input", () => {
+    const day = getDay(currentDate);
+    day.journal = journalEl.value;
+    journalSavedEl.classList.remove("show");
+    clearTimeout(journalTimer);
+    journalTimer = setTimeout(() => {
+      saveDB();
+      journalSavedEl.textContent = "saved";
+      journalSavedEl.classList.add("show");
+      setTimeout(() => journalSavedEl.classList.remove("show"), 1400);
+    }, 500);
+  });
+
+  // ---------- Event: add expense ----------
+  $("add-expense").addEventListener("click", addExpense);
+  $("exp-desc").addEventListener("keydown", (e) => { if(e.key === "Enter") addExpense(); });
+  $("exp-amount").addEventListener("keydown", (e) => { if(e.key === "Enter") addExpense(); });
+
+  function addExpense(){
+    const amountEl = $("exp-amount");
+    const descEl = $("exp-desc");
+    const categoryEl = $("exp-category");
+
+    const amount = parseFloat(amountEl.value);
+    const desc = descEl.value.trim();
+    const category = categoryEl.value;
+
+    if(isNaN(amount) || amount <= 0){
+      showToast("Enter a valid amount first.");
+      amountEl.focus();
+      return;
+    }
+
+    const day = getDay(currentDate);
+    day.expenses.push({ id: uid(), amount, desc, category });
+    saveDB();
+    renderExpenses();
+
+    amountEl.value = "";
+    descEl.value = "";
+    categoryEl.value = "Food";
+    amountEl.focus();
+  }
+
+  // ---------- Event: delete expense ----------
+  expenseListEl.addEventListener("click", (e) => {
+    const btn = e.target.closest(".delete-btn");
+    if(!btn) return;
+    const id = btn.getAttribute("data-id");
+    showConfirm("Delete this expense? This can't be undone.", () => {
+      const day = getDay(currentDate);
+      day.expenses = day.expenses.filter(exp => exp.id !== id);
+      saveDB();
+      renderExpenses();
+      hideConfirm();
+      showToast("Expense deleted.");
+    });
+  });
+
+  // ---------- Event: clear day ----------
+  $("clear-day-btn").addEventListener("click", () => {
+    showConfirm(`Clear all data for ${prettyDate(currentDate).full}? This removes the journal entry and all expenses for this day only.`, () => {
+      delete db[currentDate];
+      saveDB();
+      renderAll();
+      hideConfirm();
+      showToast("Day cleared.");
+    });
+  });
+
+  // ---------- Event: export ----------
+  $("export-btn").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const stamp = todayStr();
+    a.href = url;
+    a.download = `ledger-backup-${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("Backup downloaded.");
+  });
+
+  // ---------- Modal wiring ----------
+  $("modal-cancel").addEventListener("click", hideConfirm);
+  modalOverlay.addEventListener("click", (e) => {
+    if(e.target === modalOverlay) hideConfirm();
+  });
+  $("modal-confirm").addEventListener("click", () => {
+    if(typeof confirmCallback === "function") confirmCallback();
+  });
+
+  // ---------- Init ----------
+  renderAll();
+})();
+</script>
+</body>
+</html>
